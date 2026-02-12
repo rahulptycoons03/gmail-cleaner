@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gmail Cleaner – Setup</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="login-page">
+    <div class="setup-container">
+        <div class="setup-card">
+            <h1>Let's Connect Your Gmail</h1>
+            <p class="setup-subtitle">This is a one-time setup to let Gmail Cleaner read and clean your emails. It takes about 2 minutes.</p>
+
+            {% if error %}
+            <div class="setup-error">{{ error }}</div>
+            {% endif %}
+
+            <!-- Why needed -->
+            <details class="help-dropdown">
+                <summary>Why do I need to do this?</summary>
+                <div class="help-content">
+                    <p>Gmail Cleaner needs permission from Google to access your emails. Google requires you to create a free "App Key" so it knows the request is coming from you. <strong>Your data never leaves your computer</strong> -- everything runs locally.</p>
+                </div>
+            </details>
+
+            <!-- Step 1 -->
+            <div class="setup-step" id="step1">
+                <div class="step-header">
+                    <span class="step-number" id="step1check">1</span>
+                    <h3>Turn On Gmail Access</h3>
+                </div>
+                <div class="step-body">
+                    <p>Click the button below. It will open Google's website. Find the blue <strong>"Enable"</strong> button and click it. If it says "API Enabled" already, you're done with this step!</p>
+                    <a href="https://console.cloud.google.com/apis/library/gmail.googleapis.com" target="_blank" class="btn btn-outline step-link" onclick="markStepDone(1)">
+                        Open Google &amp; Enable Gmail Access &rarr;
+                    </a>
+                    <p class="step-tip">You may need to sign in with your Google account first. If asked to create a project, name it "Gmail Cleaner" and click Create.</p>
+                </div>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="setup-step" id="step2">
+                <div class="step-header">
+                    <span class="step-number" id="step2check">2</span>
+                    <h3>Create Your App Key</h3>
+                </div>
+                <div class="step-body">
+                    <p>Click the link below, then follow these steps:</p>
+                    <ol class="setup-list">
+                        <li><strong>Click</strong> the blue <strong>"+ Create Credentials"</strong> button at the top</li>
+                        <li><strong>Select</strong> "OAuth client ID" from the dropdown</li>
+                        <li>If you see a yellow banner about "consent screen":
+                            <ul>
+                                <li>Click <strong>"Configure Consent Screen"</strong></li>
+                                <li>Choose <strong>"External"</strong>, click Create</li>
+                                <li>Type <code>Gmail Cleaner</code> as the app name</li>
+                                <li>Enter your email in both email fields</li>
+                                <li>Click <strong>Save and Continue</strong> through all pages</li>
+                                <li>Go back to Credentials and click <strong>"Publish App"</strong> on the OAuth consent screen page</li>
+                                <li>Then start step 2 again from the top</li>
+                            </ul>
+                        </li>
+                        <li>For "Application type", choose <strong>"Web application"</strong></li>
+                        <li>Scroll down to <strong>"Authorized redirect URIs"</strong>, click <strong>+ Add URI</strong>, and paste this:
+                            <div class="copy-box" onclick="copyText(this)">
+                                <code>http://localhost:5000/oauth2callback</code>
+                                <span class="copy-hint">click to copy</span>
+                            </div>
+                        </li>
+                        <li>Click <strong>Create</strong>. A popup will show your <strong>Client ID</strong> and <strong>Client Secret</strong> -- copy both!</li>
+                    </ol>
+                    <a href="https://console.cloud.google.com/apis/credentials" target="_blank" class="btn btn-outline step-link" onclick="markStepDone(2)">
+                        Open Google Credentials Page &rarr;
+                    </a>
+                </div>
+            </div>
+
+            <!-- Step 3 -->
+            <div class="setup-step" id="step3">
+                <div class="step-header">
+                    <span class="step-number" id="step3check">3</span>
+                    <h3>Paste Your App Key Here</h3>
+                </div>
+                <div class="step-body">
+                    <p>Paste the two values you copied from the popup in the previous step.</p>
+                    <form method="POST" action="{{ url_for('setup') }}" id="setupForm" onsubmit="return validateForm()">
+                        <div class="form-group">
+                            <label for="client_id">Client ID</label>
+                            <input type="text" id="client_id" name="client_id" 
+                                   placeholder="Looks like: 123456789-abc.apps.googleusercontent.com"
+                                   value="{{ client_id }}" required>
+                            <span class="field-hint" id="clientIdHint"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="client_secret">Client Secret</label>
+                            <input type="text" id="client_secret" name="client_secret" 
+                                   placeholder="Looks like: GOCSPX-xxxxxxxxxx"
+                                   value="{{ client_secret }}" required>
+                            <span class="field-hint" id="clientSecretHint"></span>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:14px 20px;font-size:16px;">
+                            Save &amp; Start Using Gmail Cleaner
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Troubleshooting -->
+            <details class="help-dropdown" style="margin-top:20px;">
+                <summary>Having trouble? Common issues</summary>
+                <div class="help-content">
+                    <p><strong>"Access blocked" error when signing in?</strong><br>Go back to Google Cloud Console, find "OAuth consent screen", and click "Publish App".</p>
+                    <p><strong>"Gmail API not enabled" error?</strong><br>Go back to Step 1 and make sure you clicked the Enable button.</p>
+                    <p><strong>Can't find the Client ID popup?</strong><br>Go to the Credentials page. Click on the name of your OAuth client. The Client ID and Secret are shown on the right side.</p>
+                    <p><strong>"Redirect URI mismatch" error?</strong><br>Make sure you added exactly <code>http://localhost:5000/oauth2callback</code> (no trailing slash) as the redirect URI in Step 2.</p>
+                </div>
+            </details>
+        </div>
+    </div>
+
+    <script>
+        function copyText(el) {
+            const text = el.querySelector('code').textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                const hint = el.querySelector('.copy-hint');
+                hint.textContent = 'Copied!';
+                hint.style.color = '#10b981';
+                setTimeout(() => { hint.textContent = 'click to copy'; hint.style.color = ''; }, 2000);
+            });
+        }
+
+        function markStepDone(step) {
+            const el = document.getElementById('step' + step + 'check');
+            setTimeout(() => {
+                el.textContent = '\u2713';
+                el.style.background = '#10b981';
+            }, 1000);
+        }
+
+        function validateForm() {
+            const clientId = document.getElementById('client_id').value.trim();
+            const clientSecret = document.getElementById('client_secret').value.trim();
+            const idHint = document.getElementById('clientIdHint');
+            const secretHint = document.getElementById('clientSecretHint');
+            let valid = true;
+
+            idHint.textContent = '';
+            secretHint.textContent = '';
+
+            if (!clientId.includes('.apps.googleusercontent.com')) {
+                idHint.textContent = 'This doesn\'t look right. It should end with .apps.googleusercontent.com';
+                idHint.style.color = '#ef4444';
+                valid = false;
+            }
+
+            if (clientSecret.length < 10) {
+                secretHint.textContent = 'This seems too short. The Client Secret is usually 24+ characters.';
+                secretHint.style.color = '#ef4444';
+                valid = false;
+            }
+
+            return valid;
+        }
+    </script>
+</body>
+</html>
